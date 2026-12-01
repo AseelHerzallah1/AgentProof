@@ -35,6 +35,29 @@ class Verifier(Protocol):
     ) -> VerificationResult: ...
 
 
+class SandboxBytesVerifier:
+    """Compare exported candidate bytes to a known-correct fixture (fake sandbox)."""
+
+    def __init__(self, sandbox, expected: bytes) -> None:
+        self.sandbox = sandbox
+        self.expected = expected
+        self.calls = 0
+
+    def verify(
+        self,
+        attempt_id: UUID,
+        candidate: SandboxHandle,
+        *,
+        timeout_s: float = 20,
+    ) -> VerificationResult:
+        self.calls += 1
+        files = getattr(self.sandbox, "files", {}).get(candidate.resource_id, {})
+        data = files.get("workspace/app.py") or files.get("app.py") or b""
+        ok = data == self.expected
+        failures = [] if ok else [{"error": "exported bytes != known_correct"}]
+        return VerificationResult(ok=ok, failures=failures)
+
+
 class FakeVerifier:
     def __init__(self, result: VerificationResult | None = None) -> None:
         self.result = result or VerificationResult(ok=True, failures=[])
@@ -74,8 +97,11 @@ class HttpVerifier:
             raise ValueError("candidate has no network")
         name = f"ap-{attempt_id}-verifier"
         base_url = f"http://{candidate.container_name}:8000"
+        runner = FIXTURE_DIR / "run_checks.py"
+        if (self.fixture_dir / "run_checks.py").is_file():
+            runner = self.fixture_dir / "run_checks.py"
         files = {
-            "run_checks.py": (self.fixture_dir / "run_checks.py").read_bytes(),
+            "run_checks.py": runner.read_bytes(),
             "hidden_checks.json": (self.fixture_dir / "hidden_checks.json").read_bytes(),
         }
         try:

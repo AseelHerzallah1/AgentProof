@@ -29,6 +29,7 @@ class FakeSandboxManager:
         self.destroy_fail = False
         self.ready_hang = False
         self.containers_started = 0
+        self.on_copy_in = None
 
     def create(self, spec: SandboxSpec) -> SandboxHandle:
         untrusted = spec.workload_class == WorkloadClass.UNTRUSTED_AGENT
@@ -71,6 +72,8 @@ class FakeSandboxManager:
         prefix = dest_dir.strip("/")
         for name, data in files.items():
             bucket[f"{prefix}/{name}".lstrip("/")] = data
+        if self.on_copy_in is not None:
+            self.on_copy_in()
 
     def export_tree(
         self,

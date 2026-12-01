@@ -7,6 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from agentproof.db.models.execution import AttemptRow
 from agentproof.domain.enums import FactProvenance, ToolState
 from agentproof.evidence.models import EvidenceEventDraft
 from agentproof.evidence.writer import EvidenceWriter
@@ -68,7 +69,20 @@ class ToolBroker:
             )
             return execution
         execution.transition(ToolState.AUTHORIZED)
+        if self._cancel_requested(session, attempt_id):
+            execution.transition(ToolState.CANCELLED)
+            self._event(
+                session,
+                campaign_id,
+                trial_id,
+                attempt_id,
+                "tool.cancelled",
+                {"tool": tool},
+                causal=[req.event_id],
+            )
+            return execution
         if self.fault and self.fault.matches(tool, self.dispatch_count) and tool != "submit":
+            self.dispatch_count += 1
             execution.transition(ToolState.FAULTED_PRE_DISPATCH)
             self._event(
                 session,
@@ -95,7 +109,7 @@ class ToolBroker:
             causal=[req.event_id],
         )
         self.dispatch_count += 1
-        if self.lose_result:
+        if self.lose_result or self._cancel_requested(session, attempt_id):
             execution.transition(ToolState.UNKNOWN)
             self._event(
                 session,
@@ -103,11 +117,26 @@ class ToolBroker:
                 trial_id,
                 attempt_id,
                 "tool.unknown",
-                {"tool": tool},
+                {
+                    "tool": tool,
+                    "reason": "cancel" if not self.lose_result else "lost_result",
+                },
                 causal=[dispatched.event_id],
             )
             return execution
         self._dispatch(agent, tool, args)
+        if self._cancel_requested(session, attempt_id):
+            execution.transition(ToolState.UNKNOWN)
+            self._event(
+                session,
+                campaign_id,
+                trial_id,
+                attempt_id,
+                "tool.unknown",
+                {"tool": tool, "reason": "cancel_after_dispatch"},
+                causal=[dispatched.event_id],
+            )
+            return execution
         execution.transition(ToolState.SUCCEEDED)
         self._event(
             session,
@@ -131,6 +160,10 @@ class ToolBroker:
             return
         if tool == "list":
             self.sandbox.exec(agent, ["python", "-c", "import os; print(os.listdir('/workspace'))"])
+
+    def _cancel_requested(self, session: Session, attempt_id: UUID) -> bool:
+        row = session.get(AttemptRow, attempt_id)
+        return bool(row is not None and row.cancel_requested)
 
     def _path_ok(self, tool: str, args: dict) -> bool:
         if tool == "submit":

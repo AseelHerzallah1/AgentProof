@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import DateTime, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.types import Uuid
+from sqlalchemy.types import JSON, Uuid
 
 from agentproof.db.base import Base
 
@@ -37,6 +38,7 @@ class TaskVersionRow(Base):
         ForeignKey("verifier_versions.id"),
         nullable=False,
     )
+    fixture_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
 class AgentVersionRow(Base):
@@ -47,6 +49,7 @@ class AgentVersionRow(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     adapter_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    policy_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
 
 class EnvironmentVersionRow(Base):

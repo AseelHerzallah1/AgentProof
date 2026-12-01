@@ -134,3 +134,25 @@ Date: 2026-12-01 | Commit: phase-2/mediated-harness-first-fault
 - Validation: unit tests for states, policy, usage, budgets, fault, unknown, direct-block. Docker gate: fake repair verifies success; identical plan with pre-dispatch fault fails verify with no `tool.dispatched`; direct config creates no agent container.
 - Issues: none beyond Phase 1 residual (non-conforming local Docker; not GKE NetworkPolicy).
 
+---
+
+### Phase 3 — Evaluation and reliability campaigns (tasks 3.1–3.8)
+
+Date: 2026-12-01 | Commit: phase-3-4/campaigns-and-ops
+
+- Implemented: immutable `campaign_plans` snapshots; 5 HTTP fixtures (pos/neg each); fake naive vs retry-aware policies; 5×2×2×3 = 60-trial expansion with stable IDs; CLI `register`/`run`/`timeline`/`report`; worker executes claimed attempts through `AttemptExecutor` when a frozen plan exists. Reports always set `evidence_class=fixture_deterministic`.
+- Decision: 60-trial engine-validation uses the same executor/worker path with a bytes verifier on the fake sandbox (newline-preserving fixture bytes). Real Docker validates all 5 pos/neg pairs plus a 4-trial reliability slice (`http_ping` × 2 agents × 2 conditions). Fake-agent results are not ranked and are not live-model benchmarks. Runner continues after `faulted_pre_dispatch` so retry-aware plans can write again.
+- Validation: unit/integration 123 passed including 60/60 terminal (normal 30 success; fault 15 retry success / 15 naive `agent_failure`). Docker 5/5 pos, 5/5 neg, reliability slice matches those cells. `ruff` clean.
+- Issues: full 60-trial Docker campaign not run (sequential container cost). Residual: local Docker remains non-conforming.
+
+---
+
+### Phase 4 — Operational reliability (tasks 4.1–4.9)
+
+Date: 2026-12-01 | Commit: phase-3-4/campaigns-and-ops
+
+- Implemented: persist `cancel_requested`; broker cancels before dispatch and records `tool.unknown` after dispatch; exclusive `finalize_attempt` (`UPDATE … RETURNING`); `recover()` marks dispatched tools `unknown`, does not success, creates a new attempt; sweeper removes orphan `agentproof=1` containers; wall/tool/fake-token budgets; `max_inflight` default 1; `recover()` on worker start.
+- Decision: recover in-flight states from `sandbox_allocated` onward (not `admitted` without a plan, so claim-only P0 attempts stay queued). Postgres coordinator remains v1; no Temporal.
+- Validation: concurrent finalize one winner; recover new attempt + `tool.unknown`; cancel before dispatch skips exec; Docker cancel leaves no containers; sweeper removes an injected orphan; recover destroys a leftover agent container. Docker suite 19 passed.
+- Issues: none beyond Phase 1 residual isolation class.
+

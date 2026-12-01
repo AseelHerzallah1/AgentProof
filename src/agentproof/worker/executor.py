@@ -32,7 +32,7 @@ from agentproof.sandbox.types import (
     SandboxSpec,
 )
 from agentproof.verify.http import VerificationResult, Verifier
-from agentproof.worker.records import persist_sandbox, set_attempt
+from agentproof.worker.records import finalize_attempt, persist_sandbox, set_attempt
 
 EXPORT_ALLOWLIST = ["workspace/app.py", "app.py"]
 EXPORT_MAX_BYTES = 256_000
@@ -67,7 +67,9 @@ class AttemptExecutor:
         workload_class,
         wait_timeout_s: float = 20,
         verify_timeout_s: float = 20,
+        fixture_dir: Path | None = None,
     ) -> PrimaryOutcome:
+        fixture = fixture_dir or self.fixture_dir
         ids = _Ids(campaign_id, trial_id, attempt_id)
         agent: SandboxHandle | None = None
         candidate: SandboxHandle | None = None
@@ -85,7 +87,7 @@ class AttemptExecutor:
                 SandboxRole.CANDIDATE,
                 workload_class,
             )
-            files = {"app.py": (self.fixture_dir / tree / "app.py").read_bytes()}
+            files = {"app.py": (fixture / tree / "app.py").read_bytes()}
             self.sandbox.copy_in(candidate, "/workspace", files)
             set_attempt(session, attempt_id, state=AttemptState.VERIFYING)
             self.sandbox.wait_ready(candidate, timeout_s=wait_timeout_s)
@@ -111,26 +113,14 @@ class AttemptExecutor:
             )
             if result.timed_out:
                 outcome = PrimaryOutcome.INFRASTRUCTURE_ERROR
-                set_attempt(
-                    session,
-                    attempt_id,
-                    state=AttemptState.FAILED_INFRASTRUCTURE,
-                    outcome=outcome,
-                )
             elif result.ok:
                 outcome = PrimaryOutcome.SUCCESS
-                set_attempt(session, attempt_id, state=AttemptState.FINALIZED, outcome=outcome)
             else:
                 outcome = PrimaryOutcome.AGENT_FAILURE
-                set_attempt(session, attempt_id, state=AttemptState.FINALIZED, outcome=outcome)
+            finalize_attempt(session, attempt_id, outcome)
         except InvalidWorkload:
             outcome = PrimaryOutcome.INVALID_CONFIG
-            set_attempt(
-                session,
-                attempt_id,
-                state=AttemptState.FAILED_INVALID_CONFIG,
-                outcome=outcome,
-            )
+            finalize_attempt(session, attempt_id, outcome)
             self._event(
                 session,
                 ids,
@@ -140,12 +130,7 @@ class AttemptExecutor:
             )
         except ReadyTimeout:
             outcome = PrimaryOutcome.INFRASTRUCTURE_ERROR
-            set_attempt(
-                session,
-                attempt_id,
-                state=AttemptState.FAILED_INFRASTRUCTURE,
-                outcome=outcome,
-            )
+            finalize_attempt(session, attempt_id, outcome)
             self._event(
                 session,
                 ids,
@@ -174,12 +159,21 @@ class AttemptExecutor:
         wait_timeout_s: float = 20,
         verify_timeout_s: float = 20,
         max_tools: int = 8,
+        max_wall_s: float = 60,
+        max_fake_tokens: int = 1000,
+        fixture_dir: Path | None = None,
     ) -> PrimaryOutcome:
+        fixture = fixture_dir or self.fixture_dir
         ids = _Ids(campaign_id, trial_id, attempt_id)
         agent: SandboxHandle | None = None
         candidate: SandboxHandle | None = None
         outcome = PrimaryOutcome.INFRASTRUCTURE_ERROR
         try:
+            row = session.get(AttemptRow, attempt_id)
+            if row is not None and row.cancel_requested:
+                outcome = PrimaryOutcome.CANCELLED
+                finalize_attempt(session, attempt_id, outcome)
+                return outcome
             model = bind_model_access(backend, self.profile_name, plan=plan)
             set_attempt(session, attempt_id, state=AttemptState.SANDBOX_ALLOCATED)
             agent = self._create_role(
@@ -188,13 +182,18 @@ class AttemptExecutor:
             self.sandbox.copy_in(
                 agent,
                 "/workspace",
-                {"app.py": (self.fixture_dir / "starter" / "app.py").read_bytes()},
+                {"app.py": (fixture / "starter" / "app.py").read_bytes()},
             )
             self.sandbox.wait_ready(agent, timeout_s=wait_timeout_s)
             set_attempt(session, attempt_id, state=AttemptState.AGENT_RUNNING)
             broker = ToolBroker(self.sandbox, self.writer, fault=fault, lose_result=lose_result)
             early = MediatedRunner(
-                model, broker, self.writer, max_tools=max_tools
+                model,
+                broker,
+                self.writer,
+                max_tools=max_tools,
+                max_wall_s=max_wall_s,
+                max_fake_tokens=max_fake_tokens,
             ).run(
                 session,
                 campaign_id=campaign_id,
@@ -202,13 +201,13 @@ class AttemptExecutor:
                 attempt_id=attempt_id,
                 agent=agent,
             )
-            if early is PrimaryOutcome.BUDGET_EXCEEDED:
+            if early in {
+                PrimaryOutcome.BUDGET_EXCEEDED,
+                PrimaryOutcome.UNKNOWN_AMBIGUOUS,
+                PrimaryOutcome.CANCELLED,
+            }:
                 outcome = early
-                set_attempt(session, attempt_id, state=AttemptState.FINALIZED, outcome=outcome)
-                return outcome
-            if early is PrimaryOutcome.UNKNOWN_AMBIGUOUS:
-                outcome = early
-                set_attempt(session, attempt_id, state=AttemptState.FINALIZED, outcome=outcome)
+                finalize_attempt(session, attempt_id, outcome)
                 return outcome
             archive = self.sandbox.export_tree(
                 agent, allowlist=EXPORT_ALLOWLIST, max_bytes=EXPORT_MAX_BYTES
@@ -238,15 +237,10 @@ class AttemptExecutor:
                 causal=[request_event.event_id],
             )
             outcome = PrimaryOutcome.SUCCESS if result.ok else PrimaryOutcome.AGENT_FAILURE
-            set_attempt(session, attempt_id, state=AttemptState.FINALIZED, outcome=outcome)
+            finalize_attempt(session, attempt_id, outcome)
         except InvalidWorkload:
             outcome = PrimaryOutcome.INVALID_CONFIG
-            set_attempt(
-                session,
-                attempt_id,
-                state=AttemptState.FAILED_INVALID_CONFIG,
-                outcome=outcome,
-            )
+            finalize_attempt(session, attempt_id, outcome)
         finally:
             self._cleanup(session, ids, profile_id, agent, candidate)
         return outcome

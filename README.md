@@ -32,6 +32,20 @@ Default URL is SQLite (`sqlite:///./agentproof.db`). Override with `AGENTPROOF_D
 alembic upgrade head
 ```
 
+## Campaign CLI (fixture engine-validation)
+
+Reports always include `evidence_class=fixture_deterministic`. These runs use fake agents on fixtures and are **not** real-agent benchmarks.
+
+```powershell
+$env:AGENTPROOF_DATABASE_URL = "sqlite:///./agentproof.db"
+alembic upgrade head
+python -m agentproof.cli run --sandbox fake --kind reliability
+python -m agentproof.cli timeline --attempt <attempt-id>
+python -m agentproof.cli report --campaign <campaign-id>
+```
+
+`--sandbox docker` uses the local Docker fixture profile. Worker `--once` now executes a claimed attempt when the campaign has a frozen plan.
+
 ## Run API and worker
 
 ```powershell

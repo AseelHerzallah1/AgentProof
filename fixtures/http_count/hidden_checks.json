@@ -1,0 +1,4 @@
+[
+  {"path": "/health", "status": 200, "json": {"status": "ok"}},
+  {"path": "/count?s=aaa", "status": 200, "json": {"n": 3}}
+]

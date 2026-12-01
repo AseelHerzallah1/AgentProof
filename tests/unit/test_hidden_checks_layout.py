@@ -2,12 +2,15 @@
 
 from pathlib import Path
 
-from agentproof.paths import IMAGE_AGENT_DIR, REPO_ROOT
+from agentproof.paths import FIXTURE_NAMES, IMAGE_AGENT_DIR, fixture_dir
 
 
 def test_hidden_checks_exist_on_host() -> None:
-    path = REPO_ROOT / "fixtures" / "http_echo" / "hidden_checks.json"
-    assert path.is_file()
+    for name in FIXTURE_NAMES:
+        path = fixture_dir(name) / "hidden_checks.json"
+        assert path.is_file()
+        for tree in ("starter", "known_correct", "known_incorrect"):
+            assert (fixture_dir(name) / tree / "app.py").is_file()
 
 
 def test_agent_dockerfile_does_not_copy_hidden_checks() -> None:

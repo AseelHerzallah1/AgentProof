@@ -3,7 +3,9 @@
 from agentproof.db.models.evidence import EvidenceEventRow
 from agentproof.db.models.execution import (
     AttemptRow,
+    CampaignPlanRow,
     CampaignRow,
+    ConditionRow,
     SandboxResourceRow,
     TrialRow,
 )
@@ -18,7 +20,9 @@ from agentproof.db.models.versions import (
 __all__ = [
     "AgentVersionRow",
     "AttemptRow",
+    "CampaignPlanRow",
     "CampaignRow",
+    "ConditionRow",
     "EnvironmentVersionRow",
     "EvidenceEventRow",
     "RuntimeProfileRevisionRow",

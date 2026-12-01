@@ -89,7 +89,7 @@ def test_write_outside_allowlist_denied(tmp_path: Path) -> None:
 
 
 def _repair_plan() -> list[dict]:
-    content = (FIXTURE_HTTP_ECHO / "known_correct" / "app.py").read_text(encoding="utf-8")
+    content = (FIXTURE_HTTP_ECHO / "known_correct" / "app.py").read_bytes().decode("utf-8")
     return [
         {"tool": "write", "args": {"path": "/workspace/app.py", "content": content}},
         {"tool": "submit", "args": {}},
