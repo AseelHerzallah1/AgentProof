@@ -11,6 +11,7 @@ from agentproof.domain.enums import SandboxRole, WorkloadClass
 from agentproof.sandbox.archive import files_to_tar
 from agentproof.sandbox.export import filter_tar
 from agentproof.sandbox.types import (
+    GKE_GVISOR,
     LOCAL_DOCKER_DEV,
     ExecResult,
     InvalidWorkload,
@@ -31,6 +32,8 @@ class LocalDockerDevSandbox:
 
     def create(self, spec: SandboxSpec) -> SandboxHandle:
         untrusted = spec.workload_class == WorkloadClass.UNTRUSTED_AGENT
+        if spec.profile == GKE_GVISOR:
+            raise InvalidWorkload("local-docker-dev is not gke-containerd-gvisor")
         if spec.profile == LOCAL_DOCKER_DEV and untrusted:
             raise InvalidWorkload("local-docker-dev refuses untrusted_agent")
         name = container_name(spec.attempt_id, spec.role)

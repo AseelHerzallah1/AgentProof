@@ -81,6 +81,12 @@ def drain(settings: Settings | None = None) -> None:
 
 
 def _sandbox(settings: Settings):
+    if settings.sandbox_mode == "gke":
+        from agentproof.sandbox.types import InvalidWorkload
+
+        raise InvalidWorkload(
+            "refusing implicit GKE cluster access; inject a kube client"
+        )
     if settings.sandbox_mode == "docker":
         import docker
         from agentproof.sandbox.docker_dev import LocalDockerDevSandbox

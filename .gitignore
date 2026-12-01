@@ -50,3 +50,14 @@ artifacts/
 logs/
 *.db
 *.sqlite3
+
+# Terraform / cloud state (never commit)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+credentials.json
+*-credentials.json

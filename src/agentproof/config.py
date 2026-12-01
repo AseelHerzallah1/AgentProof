@@ -20,6 +20,13 @@ class Settings(BaseModel):
     max_inflight: int = 1
     agent_image: str = ""
     verifier_image: str = ""
+    spend_kill_switch: bool = False
+    max_cluster_lifetime_s: int = 14400
+    gcs_bucket: str = ""
+    model_api_key: str = ""
+    model_base_url: str = "https://api.openai.com/v1"
+    model_pin: str = ""
+    model_timeout_s: float = 30.0
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -36,4 +43,15 @@ class Settings(BaseModel):
             max_inflight=int(inflight) if inflight else 1,
             agent_image=os.environ.get("AGENTPROOF_AGENT_IMAGE", ""),
             verifier_image=os.environ.get("AGENTPROOF_VERIFIER_IMAGE", ""),
+            spend_kill_switch=os.environ.get("AGENTPROOF_SPEND_KILLSWITCH", "") == "1",
+            max_cluster_lifetime_s=int(
+                os.environ.get("AGENTPROOF_MAX_CLUSTER_LIFETIME_S", "14400")
+            ),
+            gcs_bucket=os.environ.get("AGENTPROOF_GCS_BUCKET", ""),
+            model_api_key=os.environ.get("AGENTPROOF_MODEL_API_KEY", ""),
+            model_base_url=os.environ.get(
+                "AGENTPROOF_MODEL_BASE_URL", "https://api.openai.com/v1"
+            ),
+            model_pin=os.environ.get("AGENTPROOF_MODEL_PIN", ""),
+            model_timeout_s=float(os.environ.get("AGENTPROOF_MODEL_TIMEOUT_S", "30")),
         )

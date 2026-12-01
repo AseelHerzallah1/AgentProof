@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict
 from agentproof.domain.enums import SandboxRole, WorkloadClass
 
 LOCAL_DOCKER_DEV = "local-docker-dev"
+GKE_GVISOR = "gke-containerd-gvisor"
 
 
 class InvalidWorkload(Exception):
@@ -36,6 +37,8 @@ class SandboxSpec(BaseModel):
     workload_class: WorkloadClass
     profile: str = LOCAL_DOCKER_DEV
     command: list[str] | None = None
+    runtime_class: str | None = None
+    isolation_class: str | None = None
 
 
 class SandboxHandle(BaseModel):

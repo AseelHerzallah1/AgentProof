@@ -123,6 +123,8 @@ def build_report(session: Session, campaign_id: UUID) -> dict:
         "disclaimer": disclaimer,
         "campaign_id": str(campaign_id),
         "kind": campaign.kind,
+        "profile_name": snapshot.get("profile_name"),
+        "isolation_class": snapshot.get("isolation_class"),
         "hypothesis": hypothesis,
         "parent_attempt_ids": snapshot.get("parent_attempt_ids") or [],
         "changed": snapshot.get("changed") or [],
@@ -151,6 +153,10 @@ def format_report(report: dict) -> str:
         report["disclaimer"],
         f"campaign={report['campaign_id']} kind={report['kind']}",
     ]
+    if report.get("profile_name"):
+        lines.append(
+            f"profile={report['profile_name']} isolation={report.get('isolation_class')}"
+        )
     if report.get("hypothesis"):
         lines.append(f"hypothesis={report['hypothesis']}")
     if report.get("parent_attempt_ids"):

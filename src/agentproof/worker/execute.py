@@ -17,6 +17,7 @@ from agentproof.evidence.writer import EvidenceWriter
 from agentproof.harness.faults import FaultDefinition
 from agentproof.paths import fixture_dir
 from agentproof.sandbox.port import SandboxManager
+from agentproof.sandbox.types import LOCAL_DOCKER_DEV
 from agentproof.verify.http import HttpVerifier, SandboxBytesVerifier, Verifier
 from agentproof.worker.executor import AttemptExecutor
 
@@ -53,7 +54,11 @@ def execute_attempt(
     if verifier is None:
         verifier = _verifier(sandbox, fixture, settings)
     executor = AttemptExecutor(
-        sandbox, writer, verifier=verifier, fixture_dir=fixture
+        sandbox,
+        writer,
+        verifier=verifier,
+        fixture_dir=fixture,
+        profile_name=snapshot.get("profile_name", LOCAL_DOCKER_DEV),
     )
     digest = image_digest or (settings.agent_image if settings and settings.agent_image else None)
     digest = digest or snapshot["image_digest"]

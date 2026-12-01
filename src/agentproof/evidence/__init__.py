@@ -5,6 +5,7 @@ from agentproof.evidence.artifacts import (
     ArtifactRef,
     LocalFilesystemArtifactStore,
 )
+from agentproof.evidence.gcs import FakeGcsBucket, GcsArtifactStore
 from agentproof.evidence.models import EvidenceEvent, EvidenceEventDraft
 from agentproof.evidence.writer import AttemptNotFound, EvidenceWriter
 
@@ -15,5 +16,7 @@ __all__ = [
     "EvidenceEvent",
     "EvidenceEventDraft",
     "EvidenceWriter",
+    "FakeGcsBucket",
+    "GcsArtifactStore",
     "LocalFilesystemArtifactStore",
 ]

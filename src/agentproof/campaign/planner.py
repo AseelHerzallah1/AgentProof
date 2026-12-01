@@ -90,6 +90,8 @@ def freeze_plan(
         "verifier_version_id": str(verifier_id),
         "image_digest": env.image_digest,
         "profile_name": profile.name,
+        "isolation_class": profile.isolation_class,
+        "runtime_class": profile.runtime_class,
         "budgets": dict(budgets or DEFAULT_BUDGETS),
         "tasks": tasks,
         "agents": agents,

@@ -19,7 +19,8 @@ from agentproof.db.models.versions import (
 )
 from agentproof.domain.enums import CampaignKind
 from agentproof.domain.ids import new_id
-from agentproof.sandbox.types import LOCAL_DOCKER_DEV
+from agentproof.sandbox.profiles import GVISOR_ISOLATION, GVISOR_RUNTIME_CLASS
+from agentproof.sandbox.types import GKE_GVISOR, LOCAL_DOCKER_DEV
 
 
 def register_catalog(
@@ -104,3 +105,12 @@ def register_catalog(
         "agents": agent_ids,
         "conditions": condition_ids,
     }
+
+
+def gvisor_runtime_profile() -> RuntimeProfileRevisionRow:
+    return RuntimeProfileRevisionRow(
+        id=new_id(),
+        name=GKE_GVISOR,
+        isolation_class=GVISOR_ISOLATION,
+        runtime_class=GVISOR_RUNTIME_CLASS,
+    )

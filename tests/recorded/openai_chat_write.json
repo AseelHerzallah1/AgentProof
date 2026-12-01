@@ -1,0 +1,21 @@
+{
+  "model": "gpt-4.1-mini",
+  "choices": [
+    {
+      "message": {
+        "tool_calls": [
+          {
+            "function": {
+              "name": "write",
+              "arguments": "{\"path\":\"/workspace/app.py\",\"content\":\"x\"}"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 11,
+    "completion_tokens": 4
+  }
+}

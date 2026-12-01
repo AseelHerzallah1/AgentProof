@@ -74,3 +74,4 @@ class RuntimeProfileRevisionRow(Base):
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     isolation_class: Mapped[str] = mapped_column(String(64), nullable=False)
+    runtime_class: Mapped[str | None] = mapped_column(String(64), nullable=True)

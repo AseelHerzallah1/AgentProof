@@ -6,7 +6,7 @@ import pytest
 
 from agentproof.domain.enums import SandboxRole, WorkloadClass
 from agentproof.sandbox.fake import FakeSandboxManager
-from agentproof.sandbox.types import InvalidWorkload, SandboxSpec
+from agentproof.sandbox.types import GKE_GVISOR, InvalidWorkload, SandboxSpec
 
 
 def _spec(
@@ -42,3 +42,16 @@ def test_untrusted_agent_is_rejected() -> None:
     with pytest.raises(InvalidWorkload):
         mgr.create(_spec(workload=WorkloadClass.UNTRUSTED_AGENT))
     assert mgr.containers_started == 0
+
+
+def test_fake_sandbox_is_not_gke_gvisor() -> None:
+    mgr = FakeSandboxManager()
+    spec = SandboxSpec(
+        attempt_id=uuid4(),
+        role=SandboxRole.AGENT,
+        image_digest="sha256:test",
+        workload_class=WorkloadClass.TRUSTED_FIXTURE,
+        profile=GKE_GVISOR,
+    )
+    with pytest.raises(InvalidWorkload, match="gke-containerd-gvisor"):
+        mgr.create(spec)

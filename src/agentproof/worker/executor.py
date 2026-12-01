@@ -24,7 +24,9 @@ from agentproof.harness.runner import MediatedRunner
 from agentproof.paths import FIXTURE_HTTP_ECHO
 from agentproof.sandbox.archive import tar_to_files
 from agentproof.sandbox.port import SandboxManager
+from agentproof.sandbox.profiles import GVISOR_RUNTIME_CLASS, isolation_for
 from agentproof.sandbox.types import (
+    GKE_GVISOR,
     LOCAL_DOCKER_DEV,
     InvalidWorkload,
     ReadyTimeout,
@@ -261,6 +263,10 @@ class AttemptExecutor:
                 image_digest=image_digest,
                 workload_class=workload_class,
                 profile=self.profile_name,
+                runtime_class=(
+                    GVISOR_RUNTIME_CLASS if self.profile_name == GKE_GVISOR else None
+                ),
+                isolation_class=isolation_for(self.profile_name),
             )
         )
         persist_sandbox(session, handle, profile_id, lifecycle="created")
@@ -269,7 +275,11 @@ class AttemptExecutor:
             ids,
             type="sandbox.created",
             provenance=FactProvenance.OBSERVED,
-            payload={"role": role.value, "resource_id": handle.resource_id},
+            payload={
+                "role": role.value,
+                "resource_id": handle.resource_id,
+                "profile": self.profile_name,
+            },
         )
         _ = created
         return handle
