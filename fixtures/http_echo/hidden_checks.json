@@ -1,0 +1,5 @@
+[
+  {"path": "/health", "status": 200, "json": {"status": "ok"}},
+  {"path": "/echo?q=secret", "status": 200, "json": {"q": "secret"}},
+  {"path": "/items/missing", "status": 404}
+]

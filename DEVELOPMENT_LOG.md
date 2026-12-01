@@ -112,3 +112,14 @@ Date: 2026-12-01 | Commit: phase-0/task-0.10
 - Validation: full `pytest` suite; `ruff check src tests migrations` clean.
 - Issues: none. Live PostgreSQL is still not required for Phase 0 acceptance (SQLite tests). PV-001 remains a Phase 1 host concern.
 
+---
+
+### Phase 1 — Fixture verification path (tasks 1.1–1.11)
+
+Date: 2026-12-01 | Commit: phase-1/fixture-verification
+
+- Implemented: HTTP echo fixtures (starter / known-correct / known-incorrect / hung); agent vs verifier images; `SandboxManager` fake + `local-docker-dev` adapter; export allowlist/size cap; trusted HTTP verifier on an internal Docker network; `AttemptExecutor` fixture path with evidence `seq` and cleanup.
+- Decision: PV-001 confirmed for **trusted fixtures only** via Docker Desktop’s Linux engine (WSL2 `docker-desktop`). Isolation class remains `non-conforming`. Hidden checks stay on the host and are copied only into the verifier container. `untrusted_agent` is rejected before `containers.create`.
+- Validation: unit tests for fake adapter/allowlist/executor; real Docker tests for digest identity, hidden-check absence, idempotent create, double destroy, no candidate egress, known-correct success, known-incorrect `agent_failure`, untrusted reject, hung candidate killed with empty `docker ps`.
+- Issues: none for fixture execution. Residual: Docker internal networks are not GKE NetworkPolicy (PV-003). Windows Docker Desktop is not an approved isolation profile.
+
