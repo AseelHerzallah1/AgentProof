@@ -67,3 +67,26 @@ Date: 2026-12-01 | Commit: phase-0/task-0.6
 - Decision: Kind is metadata only; identical bytes share digest and file URI. Writes use a temp file plus replace. Malformed digests are treated as missing, not path traversal.
 - Validation: put/get round-trip; identical bytes → same digest; missing digest raises; `ruff` clean.
 - Issues: none.
+
+---
+
+### Task 0.7 — FastAPI health and API-key auth
+
+Date: 2026-12-01 | Commit: phase-0/task-0.7
+
+- Implemented: `python -m agentproof.api` with `GET /health` (unauthenticated) and `GET /v1/status` plus version routes behind `X-API-Key` / Bearer. Missing or wrong key returns 401. Empty configured key fails closed.
+- Decision: Single shared key from `AGENTPROOF_API_KEY` (AD-016). Health stays public for process liveness. Sync FastAPI + SQLAlchemy; no async yet.
+- Validation: missing/wrong key → 401; valid key → 200.
+- Issues: none.
+
+---
+
+### Task 0.8 — Immutable version registry API
+
+Date: 2026-12-01 | Commit: phase-0/task-0.7
+
+- Implemented: POST/GET for verifier, task, agent, and environment versions. Server assigns IDs. PUT/PATCH are not registered (405). Task create requires an existing verifier.
+- Decision: Verifier endpoints are included because `task_versions.verifier_version_id` is required. Two identical POSTs create two versions, never mutate.
+- Validation: create/get round-trip; mutate rejected; missing id → 404; unknown verifier → 400; unauthenticated → 401.
+- Issues: none.
+

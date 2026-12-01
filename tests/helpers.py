@@ -5,10 +5,8 @@ from uuid import UUID, uuid4
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
-from sqlalchemy.pool import NullPool
 
 from agentproof.db.models.execution import AttemptRow, CampaignRow, TrialRow
 from agentproof.db.models.versions import (
@@ -18,6 +16,7 @@ from agentproof.db.models.versions import (
     TaskVersionRow,
     VerifierVersionRow,
 )
+from agentproof.db.session import create_db_engine
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,22 +30,7 @@ def alembic_config(url: str) -> Config:
 
 def migrated_engine(url: str, *, revision: str = "head") -> Engine:
     command.upgrade(alembic_config(url), revision)
-
-    engine = create_engine(
-        url,
-        connect_args={"check_same_thread": False, "timeout": 30},
-        poolclass=NullPool,
-    )
-
-    @event.listens_for(engine, "connect")
-    def _sqlite_pragmas(dbapi_connection, _connection_record) -> None:
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.execute("PRAGMA journal_mode=WAL")
-        cursor.execute("PRAGMA busy_timeout=30000")
-        cursor.close()
-
-    return engine
+    return create_db_engine(url)
 
 
 def seed_minimal_attempt(engine: Engine) -> dict[str, UUID]:
