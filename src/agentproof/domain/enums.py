@@ -52,6 +52,31 @@ class FactProvenance(StrEnum):
     INFERRED = "inferred"
 
 
+class ToolState(StrEnum):
+    """Brokered tool execution states (ARCHITECTURE §11)."""
+
+    REQUESTED = "requested"
+    AUTHORIZED = "authorized"
+    DENIED = "denied"
+    DISPATCHED = "dispatched"
+    CANCELLED = "cancelled"
+    FAULTED_PRE_DISPATCH = "faulted_pre_dispatch"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    TIMED_OUT = "timed_out"
+    UNKNOWN = "unknown"
+
+
+class FaultMechanism(StrEnum):
+    PRE_DISPATCH_ERROR = "pre_dispatch_error"
+
+
+class ModelBackend(StrEnum):
+    FAKE = "fake"
+    DIRECT = "direct"
+    GATEWAY = "gateway"
+
+
 class PrimaryOutcome(StrEnum):
     """Mutually exclusive attempt result (AD-011). Faults are events, not a second primary."""
 

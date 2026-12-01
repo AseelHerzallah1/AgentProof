@@ -8,10 +8,21 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from agentproof.db.models.execution import AttemptRow
-from agentproof.domain.enums import AttemptState, FactProvenance, PrimaryOutcome, SandboxRole
+from agentproof.domain.enums import (
+    AttemptState,
+    FactProvenance,
+    ModelBackend,
+    PrimaryOutcome,
+    SandboxRole,
+)
 from agentproof.evidence.models import EvidenceEvent, EvidenceEventDraft
 from agentproof.evidence.writer import EvidenceWriter
+from agentproof.harness.broker import ToolBroker
+from agentproof.harness.faults import FaultDefinition
+from agentproof.harness.model import bind_model_access
+from agentproof.harness.runner import MediatedRunner
 from agentproof.paths import FIXTURE_HTTP_ECHO
+from agentproof.sandbox.archive import tar_to_files
 from agentproof.sandbox.port import SandboxManager
 from agentproof.sandbox.types import (
     LOCAL_DOCKER_DEV,
@@ -141,6 +152,100 @@ class AttemptExecutor:
                 type="sandbox.ready_timeout",
                 provenance=FactProvenance.OBSERVED,
                 payload={"tree": tree},
+            )
+        finally:
+            self._cleanup(session, ids, profile_id, agent, candidate)
+        return outcome
+
+    def run_mediated(
+        self,
+        session: Session,
+        *,
+        campaign_id: UUID,
+        trial_id: UUID,
+        attempt_id: UUID,
+        profile_id: UUID,
+        image_digest: str,
+        workload_class,
+        plan: list[dict],
+        backend: ModelBackend = ModelBackend.FAKE,
+        fault: FaultDefinition | None = None,
+        lose_result: bool = False,
+        wait_timeout_s: float = 20,
+        verify_timeout_s: float = 20,
+        max_tools: int = 8,
+    ) -> PrimaryOutcome:
+        ids = _Ids(campaign_id, trial_id, attempt_id)
+        agent: SandboxHandle | None = None
+        candidate: SandboxHandle | None = None
+        outcome = PrimaryOutcome.INFRASTRUCTURE_ERROR
+        try:
+            model = bind_model_access(backend, self.profile_name, plan=plan)
+            set_attempt(session, attempt_id, state=AttemptState.SANDBOX_ALLOCATED)
+            agent = self._create_role(
+                session, ids, profile_id, image_digest, SandboxRole.AGENT, workload_class
+            )
+            self.sandbox.copy_in(
+                agent,
+                "/workspace",
+                {"app.py": (self.fixture_dir / "starter" / "app.py").read_bytes()},
+            )
+            self.sandbox.wait_ready(agent, timeout_s=wait_timeout_s)
+            set_attempt(session, attempt_id, state=AttemptState.AGENT_RUNNING)
+            broker = ToolBroker(self.sandbox, self.writer, fault=fault, lose_result=lose_result)
+            early = MediatedRunner(
+                model, broker, self.writer, max_tools=max_tools
+            ).run(
+                session,
+                campaign_id=campaign_id,
+                trial_id=trial_id,
+                attempt_id=attempt_id,
+                agent=agent,
+            )
+            if early is PrimaryOutcome.BUDGET_EXCEEDED:
+                outcome = early
+                set_attempt(session, attempt_id, state=AttemptState.FINALIZED, outcome=outcome)
+                return outcome
+            if early is PrimaryOutcome.UNKNOWN_AMBIGUOUS:
+                outcome = early
+                set_attempt(session, attempt_id, state=AttemptState.FINALIZED, outcome=outcome)
+                return outcome
+            archive = self.sandbox.export_tree(
+                agent, allowlist=EXPORT_ALLOWLIST, max_bytes=EXPORT_MAX_BYTES
+            )
+            exported = {name.split("/")[-1]: data for name, data in tar_to_files(archive).items()}
+            set_attempt(session, attempt_id, state=AttemptState.EXPORTED)
+            candidate = self._create_role(
+                session, ids, profile_id, image_digest, SandboxRole.CANDIDATE, workload_class
+            )
+            self.sandbox.copy_in(candidate, "/workspace", exported)
+            set_attempt(session, attempt_id, state=AttemptState.VERIFYING)
+            self.sandbox.wait_ready(candidate, timeout_s=wait_timeout_s)
+            request_event = self._event(
+                session,
+                ids,
+                type="verify.request",
+                provenance=FactProvenance.OBSERVED,
+                payload={"target": candidate.container_name},
+            )
+            result = self._verify(attempt_id, candidate, timeout_s=verify_timeout_s)
+            self._event(
+                session,
+                ids,
+                type="verify.result",
+                provenance=FactProvenance.VERIFIED,
+                payload={"ok": result.ok, "failures": result.failures},
+                causal=[request_event.event_id],
+            )
+            outcome = PrimaryOutcome.SUCCESS if result.ok else PrimaryOutcome.AGENT_FAILURE
+            set_attempt(session, attempt_id, state=AttemptState.FINALIZED, outcome=outcome)
+        except InvalidWorkload:
+            outcome = PrimaryOutcome.INVALID_CONFIG
+            set_attempt(
+                session,
+                attempt_id,
+                state=AttemptState.FAILED_INVALID_CONFIG,
+                outcome=outcome,
             )
         finally:
             self._cleanup(session, ids, profile_id, agent, candidate)

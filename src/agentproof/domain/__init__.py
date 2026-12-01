@@ -4,8 +4,11 @@ from agentproof.domain.enums import (
     AttemptState,
     CampaignKind,
     FactProvenance,
+    FaultMechanism,
+    ModelBackend,
     PrimaryOutcome,
     SandboxRole,
+    ToolState,
     WorkloadClass,
 )
 from agentproof.domain.ids import new_id
@@ -17,8 +20,11 @@ __all__ = [
     "Campaign",
     "CampaignKind",
     "FactProvenance",
+    "FaultMechanism",
+    "ModelBackend",
     "PrimaryOutcome",
     "SandboxRole",
+    "ToolState",
     "Trial",
     "WorkloadClass",
     "new_id",

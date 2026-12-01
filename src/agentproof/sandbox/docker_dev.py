@@ -87,7 +87,11 @@ class LocalDockerDevSandbox:
         probe = [
             "python",
             "-c",
-            "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=1)",
+            (
+                "import urllib.error, urllib.request as u\n"
+                "try:\n u.urlopen('http://127.0.0.1:8000/health', timeout=1)\n"
+                "except urllib.error.HTTPError:\n pass"
+            ),
         ]
         while time.time() < deadline:
             result = self.exec(handle, probe, timeout_s=5)

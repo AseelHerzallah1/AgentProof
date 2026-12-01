@@ -123,3 +123,14 @@ Date: 2026-12-01 | Commit: phase-1/fixture-verification
 - Validation: unit tests for fake adapter/allowlist/executor; real Docker tests for digest identity, hidden-check absence, idempotent create, double destroy, no candidate egress, known-correct success, known-incorrect `agent_failure`, untrusted reject, hung candidate killed with empty `docker ps`.
 - Issues: none for fixture execution. Residual: Docker internal networks are not GKE NetworkPolicy (PV-003). Windows Docker Desktop is not an approved isolation profile.
 
+---
+
+### Phase 2 — Mediated harness, broker, first fault (tasks 2.1–2.11)
+
+Date: 2026-12-01 | Commit: phase-2/mediated-harness-first-fault
+
+- Implemented: `ModelAccess.fake` with scripted plans; evaluation-safe model telemetry (`usage_missing`, no cache/fallback); tool state machine; Tool Broker authorize/deny/dispatch; mediated runner with step/tool budgets; `FaultDefinition` pre-dispatch error; `unknown` without retry; `direct` blocked on `local-docker-dev`.
+- Decision: Fake repair writes the known-correct fixture via `write` then `submit`. Pre-dispatch fault skips sandbox exec and still independently verifies the starter (primary outcome `agent_failure`, fault is an event). Lost results after dispatch become `unknown_ambiguous` and do not retry that tool.
+- Validation: unit tests for states, policy, usage, budgets, fault, unknown, direct-block. Docker gate: fake repair verifies success; identical plan with pre-dispatch fault fails verify with no `tool.dispatched`; direct config creates no agent container.
+- Issues: none beyond Phase 1 residual (non-conforming local Docker; not GKE NetworkPolicy).
+
