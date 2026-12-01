@@ -45,3 +45,14 @@ Date: 2026-12-01 | Commit: phase-0/task-0.4
 - Decision: Put `event_seq_counter` on `attempts` now so 0.5 does not need an extra migration. Sandbox rows store `runtime_profile_revision_id` (architecture identity/role/profile/lifecycle). SQLite tests enable foreign keys.
 - Validation: execution-table tests cover unique IDs, unique attempt numbers, RESTRICT deletes, and sandbox role uniqueness. `ruff check src tests migrations` clean.
 - Issues: none.
+
+---
+
+### Task 0.5 — Store-owned evidence sequence assignment
+
+Date: 2026-12-01 | Commit: phase-0/task-0.5
+
+- Implemented: `EvidenceEventDraft` / `EvidenceEvent`, `EvidenceWriter.append`, and Alembic `0003` `evidence_events` with unique `(attempt_id, seq)`. `append` increments `attempts.event_seq_counter` with `UPDATE … RETURNING` in the same transaction as the insert; callers cannot supply `seq`.
+- Decision: SQLite concurrency tests use WAL, busy timeout, and one session per thread. `seq` is per-attempt append order, not causality. Missing attempts raise `AttemptNotFound`.
+- Validation: `pytest` 65 passed, including 20 concurrent appends with unique monotonic `seq`; `ruff check src tests migrations` clean.
+- Issues: none.

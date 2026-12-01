@@ -1,5 +1,6 @@
 """ORM models imported so Alembic sees ``Base.metadata``."""
 
+from agentproof.db.models.evidence import EvidenceEventRow
 from agentproof.db.models.execution import (
     AttemptRow,
     CampaignRow,
@@ -19,6 +20,7 @@ __all__ = [
     "AttemptRow",
     "CampaignRow",
     "EnvironmentVersionRow",
+    "EvidenceEventRow",
     "RuntimeProfileRevisionRow",
     "SandboxResourceRow",
     "TaskVersionRow",
