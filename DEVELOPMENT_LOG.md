@@ -101,3 +101,14 @@ Date: 2026-12-01 | Commit: phase-0/task-0.9
 - Validation: eight concurrent claims, exactly one winner; API and worker processes start; worker `--once` admits a seeded attempt.
 - Issues: none.
 
+---
+
+### Task 0.10 — README run instructions
+
+Date: 2026-12-01 | Commit: phase-0/task-0.10
+
+- Implemented: README covers tests, Ruff, Alembic, API, and worker. `DEVELOPMENT_LOG.md` header already existed and is kept. Phase 0 exit-gate integration test covers API register, exclusive admit, concurrent `seq`, and artifact digest.
+- Decision: Document env vars actually used (`AGENTPROOF_API_KEY`, `AGENTPROOF_DATABASE_URL`, artifact root, bind host/port).
+- Validation: full `pytest` suite; `ruff check src tests migrations` clean.
+- Issues: none. Live PostgreSQL is still not required for Phase 0 acceptance (SQLite tests). PV-001 remains a Phase 1 host concern.
+

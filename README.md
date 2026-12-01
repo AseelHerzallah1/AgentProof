@@ -2,11 +2,11 @@
 
 Reliability and execution intelligence platform for AI agents.
 
-This repository is in early construction. Planning documents live in `docs/`. Nothing beyond the package skeleton is implemented yet.
+Planning documents live in `docs/`. Phase 0 is the control-plane foundation: domain types, PostgreSQL/SQLite schema, store-owned evidence `seq`, a local artifact store, an authenticated API, and a worker that can claim attempts.
 
 ## Requirements
 
-- Python **3.11** (this workspace is pinned in `.python-version`)
+- Python **3.11** (pinned in `.python-version`)
 
 ## Setup
 
@@ -21,5 +21,35 @@ pip install -e ".[dev]"
 
 ```powershell
 pytest
-ruff check src tests
+ruff check src tests migrations
 ```
+
+## Database
+
+Default URL is SQLite (`sqlite:///./agentproof.db`). Override with `AGENTPROOF_DATABASE_URL` for PostgreSQL.
+
+```powershell
+alembic upgrade head
+```
+
+## Run API and worker
+
+```powershell
+$env:AGENTPROOF_API_KEY = "dev-key"
+$env:AGENTPROOF_DATABASE_URL = "sqlite:///./agentproof.db"
+alembic upgrade head
+python -m agentproof.api
+```
+
+In a second terminal:
+
+```powershell
+$env:AGENTPROOF_API_KEY = "dev-key"
+$env:AGENTPROOF_DATABASE_URL = "sqlite:///./agentproof.db"
+python -m agentproof.worker --once    # claim at most one attempt and exit
+python -m agentproof.worker           # poll created attempts
+```
+
+- `GET /health` — liveness, no auth
+- Authenticated routes require header `X-API-Key` (or `Authorization: Bearer …`)
+- Optional: `AGENTPROOF_API_HOST`, `AGENTPROOF_API_PORT`, `AGENTPROOF_ARTIFACT_ROOT`
