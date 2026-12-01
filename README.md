@@ -75,3 +75,9 @@ python -m agentproof.worker           # poll created attempts
 - `GET /health` — liveness, no auth
 - Authenticated routes require header `X-API-Key` (or `Authorization: Bearer …`)
 - Optional: `AGENTPROOF_API_HOST`, `AGENTPROOF_API_PORT`, `AGENTPROOF_ARTIFACT_ROOT`
+
+## GKE + gVisor (not provisioned)
+
+`infra/gke` is a throwaway zonal cluster module. **Do not `terraform apply` without explicit approval.** The worker never opens a live cluster; `AGENTPROOF_SANDBOX=gke` fails closed unless a kube client is injected. Unit tests use FakeKube and are **not** a gVisor isolation claim.
+
+See `infra/gke/README.md` for prerequisites, estimated cost, and destroy steps.

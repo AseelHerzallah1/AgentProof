@@ -167,3 +167,14 @@ Date: 2026-12-01 | Commit: phase-5/investigation
 - Validation: 129 unit/integration passed including CLI investigate-demo (parent naive/fault `agent_failure` → 2×2×2 follow-up → `experimentally_supported`). Missing finding label → 422. `ruff` clean.
 - Issues: fake plans may skip steps, so diffs align by event type, not shared `seq`. Not live-model investigation (P6.16).
 
+---
+
+### Phase 6 — Approved untrusted execution adapters (tasks 6.1–6.11, 6.13; 6.12 blocked)
+
+Date: 2026-12-01 | Commit: phase-6/gke-gvisor-adapters
+
+- Implemented: `infra/gke` Terraform (zonal 1-node GKE Sandbox, Dataplane V2, destroy scripts, optional billing budget) — **not applied**. `GkeGvisorSandbox` + FakeKube; fail-closed RuntimeClass `gvisor` / isolation `gvisor-untrusted`; digest pin; unprivileged pod spec; candidate NetworkPolicy (no egress, verifier ingress :8000); GCS `ArtifactRef` adapter + FakeGcs; SpendGuard kill-switch + 4h lifetime; GKE orphan sweeper; `DirectModelAccess` with pin/timeout/usage-or-missing on recorded HTTP; Alembic `0006` `runtime_class` on `runtime_profile_revisions`; AD-018 (env/ADC, OP-009 closed); PV-010 placeholder (unmeasured).
+- Decision: Kubernetes/GCS clients stay injected. `AGENTPROOF_SANDBOX=gke` refuses implicit cluster access. FakeKube/FakeGcs/recorded HTTP are adapter contracts, **not** gVisor isolation or live-provider proof. Untrusted still rejected on `local-docker-dev`. Direct still blocked on that profile. No live model, no GKE apply, no Phase 7.
+- Validation: unit/integration pytest; `ruff check src tests migrations`. Docker suite unchanged and not required for these contracts.
+- Issues: **6.12 blocked** pending approval to provision GKE and run one live mediated attempt. Live PostgreSQL still unvalidated. PV-002/PV-003/PV-010 remain unmeasured.
+

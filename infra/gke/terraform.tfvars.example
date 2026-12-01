@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars locally. Never commit real project IDs you care about.
+# Do not terraform apply without explicit approval.
+
+project_id      = "YOUR_THROWAWAY_PROJECT"
+zone            = "us-central1-a"
+cluster_name    = "agentproof-sandbox"
+node_count      = 1
+billing_account = "" # set to enable the $20 budget alarm
+budget_amount_usd = 20

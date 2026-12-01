@@ -179,6 +179,23 @@ This two-sandbox contract is **scoped to attempts that require independent candi
 
 ---
 
+### AD-018 — Cloud credentials via env and ADC (closes OP-009)
+
+**Decision:** First cloud profile (`gke-containerd-gvisor`) uses **environment variables** and **Application Default Credentials**. No secret manager in this phase.
+
+- GCP: `gcloud auth application-default login` or `GOOGLE_APPLICATION_CREDENTIALS` pointing at a **gitignored** key file.
+- Model provider: `AGENTPROOF_MODEL_API_KEY` (never logged; never committed).
+- Spend: `AGENTPROOF_SPEND_KILLSWITCH`, `AGENTPROOF_MAX_CLUSTER_LIFETIME_S` (default 14400).
+- Kubernetes and GCS clients are **injected**. The worker refuses `AGENTPROOF_SANDBOX=gke` without an injected kube client (no implicit live cluster).
+
+**Why:** One operator, throwaway project, short cluster lifetime. A secret manager would add a billable dependency before the first approved apply.
+
+**Rejected:** Committing keys or tfvars with credentials; auto-constructing a Kubernetes client from in-cluster config on import.
+
+**Closes:** OP-009 for the first cloud profile. Revisit if a second operator or long-lived cluster appears.
+
+---
+
 ## Pending validation
 
 These do not reopen the accepted direction; they constrain implementation details.
@@ -194,7 +211,7 @@ These do not reopen the accepted direction; they constrain implementation detail
 | PV-007 | Runtime lab cost/method | Self-managed K8s bootstrap, matched hardware, residual GKE vs GCE confounders | CRI-O comparison claims |
 | PV-008 | OCI measurement conditions | What “cold/warm cache” means on each profile; snapshotter behavior | OCI intelligence claims |
 | PV-009 | Task-suite validity | Known-correct/incorrect fixtures; leakage; licenses before any external benchmark import | Publishing or ranking claims |
-| PV-010 | gVisor observability limits | Which CPU/memory/IO counters are actually meaningful | Runtime reports for the approved profile |
+| PV-010 | gVisor observability limits | Which CPU/memory/IO counters are actually meaningful | Runtime reports for the approved profile. Placeholder: [PV-010.md](PV-010.md). **Not measured** until a real GKE Sandbox cluster exists. |
 
 ---
 
@@ -210,7 +227,7 @@ These do not reopen the accepted direction; they constrain implementation detail
 | OP-006 | Materialized vs on-read reports | Finalize-time snapshot is enough until analytics hurt |
 | OP-007 | Public reproducibility set | Licenses, hidden tests, model spend — policy later |
 | OP-008 | Whether to split API/worker into separate deploys | Only if process isolation needs it operationally |
-| OP-009 | Secret manager vs env for cloud credentials | Decide with first cloud profile |
+| OP-009 | Secret manager vs env for cloud credentials | **Closed by AD-018:** env + ADC for the first cloud profile |
 | OP-010 | Artifact retention periods and redaction policy details | Contract exists (AD-009); durations wait for real data volumes |
 
 ---
