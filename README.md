@@ -44,6 +44,14 @@ python -m agentproof.cli timeline --attempt <attempt-id>
 python -m agentproof.cli report --campaign <campaign-id>
 ```
 
+Investigation (fixture-deterministic, not live-model evidence):
+
+```powershell
+python -m agentproof.cli investigate-demo --sandbox fake
+python -m agentproof.cli timeline --attempt <attempt-id>
+python -m agentproof.cli diff --left <attempt-id> --right <attempt-id>
+```
+
 `--sandbox docker` uses the local Docker fixture profile. Worker `--once` now executes a claimed attempt when the campaign has a frozen plan.
 
 ## Run API and worker

@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI
 from sqlalchemy.engine import Engine
 
 from agentproof.api.auth import require_api_key
+from agentproof.api.investigation import router as investigation_router
 from agentproof.api.versions import router as versions_router
 from agentproof.config import Settings
 from agentproof.db.session import create_db_engine, make_session_factory
@@ -28,4 +29,5 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         return {"status": "ok"}
 
     app.include_router(versions_router)
+    app.include_router(investigation_router)
     return app

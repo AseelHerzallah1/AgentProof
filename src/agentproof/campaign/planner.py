@@ -44,6 +44,7 @@ def freeze_plan(
     repetitions: int = REPETITIONS,
     budgets: dict | None = None,
     conditions: dict[str, dict] | None = None,
+    extra: dict | None = None,
 ) -> dict:
     existing = session.scalars(
         select(CampaignPlanRow).where(CampaignPlanRow.campaign_id == campaign_id)
@@ -95,6 +96,9 @@ def freeze_plan(
         "conditions": conditions or {},
         "workload_class": WorkloadClass.TRUSTED_FIXTURE.value,
     }
+    if extra:
+        snapshot.update(extra)
+    snapshot["evidence_class"] = EVIDENCE_CLASS
     session.add(CampaignPlanRow(id=new_id(), campaign_id=campaign_id, snapshot=snapshot))
     session.commit()
     return snapshot

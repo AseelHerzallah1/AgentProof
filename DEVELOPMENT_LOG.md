@@ -156,3 +156,14 @@ Date: 2026-12-01 | Commit: phase-3-4/campaigns-and-ops
 - Validation: concurrent finalize one winner; recover new attempt + `tool.unknown`; cancel before dispatch skips exec; Docker cancel leaves no containers; sweeper removes an injected orphan; recover destroys a leftover agent container. Docker suite 19 passed.
 - Issues: none beyond Phase 1 residual isolation class.
 
+---
+
+### Phase 5 — Failure provenance and counterfactual investigation (tasks 5.1–5.7)
+
+Date: 2026-12-01 | Commit: phase-5/investigation
+
+- Implemented: `Hypothesis` / `Intervention` / parent attempt links / `Finding` with required label enum; investigation campaigns reuse the same worker/executor; CLI `investigate`, `investigate-demo`, `diff`, `finding`; `GET /v1/attempts/{id}/timeline` and findings API; first-divergence view using event-type order and `causal_event_ids`.
+- Decision: Child frozen plans list `changed`, `held_constant`, and `unavoidable_diffs`. Follow-up is controlled re-execution, not recorded-effect replay. Suggested labels: `experimentally_supported` when naive+fault fails and retry+fault/normal succeed; otherwise `inconclusive`/`correlated`. Reports stay `evidence_class=fixture_deterministic` and never emit a unique-root-cause sentence.
+- Validation: 129 unit/integration passed including CLI investigate-demo (parent naive/fault `agent_failure` → 2×2×2 follow-up → `experimentally_supported`). Missing finding label → 422. `ruff` clean.
+- Issues: fake plans may skip steps, so diffs align by event type, not shared `seq`. Not live-model investigation (P6.16).
+

@@ -77,6 +77,15 @@ class ModelBackend(StrEnum):
     GATEWAY = "gateway"
 
 
+class FindingLabel(StrEnum):
+    """Investigation conclusion labels (AD-005). Not a unique-root-cause claim."""
+
+    OBSERVED = "observed"
+    CORRELATED = "correlated"
+    EXPERIMENTALLY_SUPPORTED = "experimentally_supported"
+    INCONCLUSIVE = "inconclusive"
+
+
 class PrimaryOutcome(StrEnum):
     """Mutually exclusive attempt result (AD-011). Faults are events, not a second primary."""
 

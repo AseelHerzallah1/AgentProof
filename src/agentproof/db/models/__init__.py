@@ -9,6 +9,12 @@ from agentproof.db.models.execution import (
     SandboxResourceRow,
     TrialRow,
 )
+from agentproof.db.models.investigation import (
+    FindingRow,
+    HypothesisRow,
+    InterventionRow,
+    InvestigationParentRow,
+)
 from agentproof.db.models.versions import (
     AgentVersionRow,
     EnvironmentVersionRow,
@@ -25,6 +31,10 @@ __all__ = [
     "ConditionRow",
     "EnvironmentVersionRow",
     "EvidenceEventRow",
+    "FindingRow",
+    "HypothesisRow",
+    "InterventionRow",
+    "InvestigationParentRow",
     "RuntimeProfileRevisionRow",
     "SandboxResourceRow",
     "TaskVersionRow",

@@ -16,6 +16,7 @@ from agentproof.db.models.execution import (
     CampaignRow,
     TrialRow,
 )
+from agentproof.db.models.investigation import FindingRow, HypothesisRow
 
 _TERMINAL = frozenset(
     {
@@ -101,11 +102,34 @@ def build_report(session: Session, campaign_id: UUID) -> dict:
             }
         )
     planned = len(trials)
+    hypothesis = session.scalars(
+        select(HypothesisRow.statement).where(HypothesisRow.campaign_id == campaign_id)
+    ).first()
+    findings = [
+        {"id": str(row.id), "label": row.label, "statement": row.statement}
+        for row in session.scalars(
+            select(FindingRow).where(FindingRow.campaign_id == campaign_id)
+        )
+    ]
+    disclaimer = DISCLAIMER
+    if campaign.kind == "investigation":
+        disclaimer = (
+            DISCLAIMER
+            + " Investigation is controlled fixture re-execution, not live-model "
+            "replay and not a unique-root-cause claim."
+        )
     return {
         "evidence_class": snapshot.get("evidence_class", EVIDENCE_CLASS),
-        "disclaimer": DISCLAIMER,
+        "disclaimer": disclaimer,
         "campaign_id": str(campaign_id),
         "kind": campaign.kind,
+        "hypothesis": hypothesis,
+        "parent_attempt_ids": snapshot.get("parent_attempt_ids") or [],
+        "changed": snapshot.get("changed") or [],
+        "held_constant": snapshot.get("held_constant") or [],
+        "unavoidable_diffs": snapshot.get("unavoidable_diffs") or [],
+        "intervention": snapshot.get("intervention") or {},
+        "findings": findings,
         "coverage": {
             "planned_trials": planned,
             "finalized_or_terminal": len(attempts_out),
@@ -126,6 +150,19 @@ def format_report(report: dict) -> str:
         f"evidence_class={report['evidence_class']}",
         report["disclaimer"],
         f"campaign={report['campaign_id']} kind={report['kind']}",
+    ]
+    if report.get("hypothesis"):
+        lines.append(f"hypothesis={report['hypothesis']}")
+    if report.get("parent_attempt_ids"):
+        lines.append(f"parent_attempts={report['parent_attempt_ids']}")
+    if report.get("changed"):
+        lines.append(f"changed={report['changed']}")
+    if report.get("held_constant"):
+        lines.append(f"held_constant={report['held_constant']}")
+    if report.get("findings"):
+        for finding in report["findings"]:
+            lines.append(f"finding label={finding['label']} {finding['statement']}")
+    lines += [
         (
             f"coverage {coverage['finalized_or_terminal']}/"
             f"{coverage['planned_trials']} "
