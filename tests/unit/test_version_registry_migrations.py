@@ -42,7 +42,7 @@ def _columns(url: str, table: str) -> set[str]:
 
 def test_upgrade_creates_registry_tables(tmp_path: Path) -> None:
     url = f"sqlite:///{tmp_path / 'empty.db'}"
-    command.upgrade(_alembic_config(url), "head")
+    command.upgrade(_alembic_config(url), "0001")
     names = _table_names(url)
     assert REGISTRY_TABLES <= names
     assert "campaigns" not in names
@@ -53,7 +53,7 @@ def test_upgrade_creates_registry_tables(tmp_path: Path) -> None:
 def test_downgrade_drops_registry_tables(tmp_path: Path) -> None:
     url = f"sqlite:///{tmp_path / 'empty.db'}"
     cfg = _alembic_config(url)
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "0001")
     command.downgrade(cfg, "base")
     names = _table_names(url)
     assert names.isdisjoint(REGISTRY_TABLES)
@@ -62,15 +62,15 @@ def test_downgrade_drops_registry_tables(tmp_path: Path) -> None:
 def test_upgrade_after_downgrade_restores_tables(tmp_path: Path) -> None:
     url = f"sqlite:///{tmp_path / 'empty.db'}"
     cfg = _alembic_config(url)
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "0001")
     command.downgrade(cfg, "base")
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "0001")
     assert REGISTRY_TABLES <= _table_names(url)
 
 
 def test_environment_identity_is_digest_not_tag(tmp_path: Path) -> None:
     url = f"sqlite:///{tmp_path / 'empty.db'}"
-    command.upgrade(_alembic_config(url), "head")
+    command.upgrade(_alembic_config(url), "0001")
     columns = _columns(url, "environment_versions")
     assert "image_digest" in columns
     assert "image_tag" not in columns
@@ -78,7 +78,7 @@ def test_environment_identity_is_digest_not_tag(tmp_path: Path) -> None:
 
 def test_version_tables_have_no_updated_at(tmp_path: Path) -> None:
     url = f"sqlite:///{tmp_path / 'empty.db'}"
-    command.upgrade(_alembic_config(url), "head")
+    command.upgrade(_alembic_config(url), "0001")
     for table in REGISTRY_TABLES:
         assert "updated_at" not in _columns(url, table)
         assert "created_at" in _columns(url, table)
@@ -86,7 +86,7 @@ def test_version_tables_have_no_updated_at(tmp_path: Path) -> None:
 
 def test_task_version_requires_verifier(tmp_path: Path) -> None:
     url = f"sqlite:///{tmp_path / 'empty.db'}"
-    command.upgrade(_alembic_config(url), "head")
+    command.upgrade(_alembic_config(url), "0001")
     engine = create_engine(url)
     with engine.connect() as conn:
         conn.execute(text("PRAGMA foreign_keys = ON"))

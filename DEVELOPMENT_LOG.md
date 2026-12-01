@@ -34,3 +34,14 @@ Date: 2026-11-23 | Commit: phase-0/task-0.3
 - Decision: Sync Alembic (no async yet). Portable `Uuid` so tests run on empty SQLite; production URL remains `AGENTPROOF_DATABASE_URL`. No `updated_at`; environment identity is `image_digest` only. Campaign/trial/attempt tables deferred to 0.4.
 - Validation: `pytest` 49 passed; `ruff check src tests migrations` clean.
 - Issues: none. Live PostgreSQL not required for this task’s acceptance tests.
+
+---
+
+### Task 0.4 — Campaign / trial / attempt / sandbox tables
+
+Date: 2026-12-01 | Commit: phase-0/task-0.4
+
+- Implemented: Alembic `0002` plus ORM rows for `campaigns`, `trials`, `attempts`, and `sandbox_resources`. Attempt IDs are primary keys; `(trial_id, attempt_number)` and `(attempt_id, role)` are unique. Attempt FKs use `ON DELETE RESTRICT` (no delete API).
+- Decision: Put `event_seq_counter` on `attempts` now so 0.5 does not need an extra migration. Sandbox rows store `runtime_profile_revision_id` (architecture identity/role/profile/lifecycle). SQLite tests enable foreign keys.
+- Validation: execution-table tests cover unique IDs, unique attempt numbers, RESTRICT deletes, and sandbox role uniqueness. `ruff check src tests migrations` clean.
+- Issues: none.

@@ -35,6 +35,23 @@ class AttemptState(StrEnum):
     FAILED_INVALID_CONFIG = "failed_invalid_config"
 
 
+class SandboxRole(StrEnum):
+    """Attempt-owned sandbox role (evaluation uses agent + candidate)."""
+
+    AGENT = "agent"
+    CANDIDATE = "candidate"
+
+
+class FactProvenance(StrEnum):
+    """How an evidence fact was obtained (ARCHITECTURE §12.2)."""
+
+    PLANNED = "planned"
+    OBSERVED = "observed"
+    REPORTED_BY_AGENT = "reported_by_agent"
+    VERIFIED = "verified"
+    INFERRED = "inferred"
+
+
 class PrimaryOutcome(StrEnum):
     """Mutually exclusive attempt result (AD-011). Faults are events, not a second primary."""
 
