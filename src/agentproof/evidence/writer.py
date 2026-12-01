@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from agentproof.db.models.evidence import EvidenceEventRow
 from agentproof.db.models.execution import AttemptRow
 from agentproof.domain.ids import new_id
+from agentproof.evidence.artifacts import ArtifactRef, LocalFilesystemArtifactStore
 from agentproof.evidence.models import EvidenceEvent, EvidenceEventDraft
 
 
@@ -18,6 +19,14 @@ class AttemptNotFound(LookupError):
 
 
 class EvidenceWriter:
+    def __init__(self, artifact_store: LocalFilesystemArtifactStore | None = None) -> None:
+        self._artifact_store = artifact_store
+
+    def put_artifact(self, data: bytes, kind: str) -> ArtifactRef:
+        if self._artifact_store is None:
+            raise RuntimeError("artifact store is not configured")
+        return self._artifact_store.put(data, kind)
+
     def append(self, session: Session, draft: EvidenceEventDraft) -> EvidenceEvent:
         try:
             seq = session.execute(

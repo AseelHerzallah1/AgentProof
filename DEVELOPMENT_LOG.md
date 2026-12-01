@@ -56,3 +56,14 @@ Date: 2026-12-01 | Commit: phase-0/task-0.5
 - Decision: SQLite concurrency tests use WAL, busy timeout, and one session per thread. `seq` is per-attempt append order, not causality. Missing attempts raise `AttemptNotFound`.
 - Validation: `pytest` 65 passed, including 20 concurrent appends with unique monotonic `seq`; `ruff check src tests migrations` clean.
 - Issues: none.
+
+---
+
+### Task 0.6 — Local filesystem artifact store
+
+Date: 2026-12-01 | Commit: phase-0/task-0.6
+
+- Implemented: `LocalFilesystemArtifactStore.put/get` with SHA-256 content addressing under `{root}/sha256/{ab}/{digest}`. `EvidenceWriter.put_artifact` delegates to the store.
+- Decision: Kind is metadata only; identical bytes share digest and file URI. Writes use a temp file plus replace. Malformed digests are treated as missing, not path traversal.
+- Validation: put/get round-trip; identical bytes → same digest; missing digest raises; `ruff` clean.
+- Issues: none.
