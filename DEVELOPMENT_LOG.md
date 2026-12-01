@@ -90,3 +90,14 @@ Date: 2026-12-01 | Commit: phase-0/task-0.7
 - Validation: create/get round-trip; mutate rejected; missing id → 404; unknown verifier → 400; unauthenticated → 401.
 - Issues: none.
 
+---
+
+### Task 0.9 — Worker and exclusive attempt claim
+
+Date: 2026-12-01 | Commit: phase-0/task-0.9
+
+- Implemented: `WorkflowCoordinator` protocol, `PostgresCoordinator.claim_attempt` (`created` → `admitted` via `UPDATE … RETURNING`), `python -m agentproof.worker [--once]`. After claim the worker no-ops (no harness yet).
+- Decision: Exclusive claim is the row update on `state='created'`. `submit` / `signal_cancel` / `recover` are not faked; they wait for later phases.
+- Validation: eight concurrent claims, exactly one winner; API and worker processes start; worker `--once` admits a seeded attempt.
+- Issues: none.
+
